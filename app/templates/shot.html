@@ -29,8 +29,13 @@
   <form method="post" action="{{ url_for('shots.reorder', shot_id=shot.id) }}">
     <ul class="frame-strip" id="frameStrip">
       {% for f in frames %}
-      <li class="frame-cell" data-id="{{ f.id }}">
-        <img src="{{ url_for('shots.frame_image', frame_id=f.id) }}" alt="第 {{ f.position + 1 }} 帧">
+      <li class="frame-cell" data-id="{{ f.id }}" data-sha="{{ f.sha256 }}">
+        <a class="thumb-box" href="{{ url_for('shots.frame_image', frame_id=f.id) }}"
+           target="_blank" rel="noopener" title="点开查看原 PNG">
+          <img class="thumb" data-thumb="{{ url_for('thumbs.frame_thumb', frame_id=f.id) }}"
+               alt="第 {{ f.position + 1 }} 帧缩略图">
+          <span class="thumb-fallback">预览不可用<br><small>点此打开原 PNG</small></span>
+        </a>
         <div class="frame-meta">
           <b>第 <span class="pos-label">{{ f.position + 1 }}</span> 帧</b>
           <code class="hash" title="{{ f.sha256 }}">{{ f.sha256[:10] }}…</code>
@@ -119,10 +124,13 @@
       const data = await r.json();
       const countEl = document.querySelector('h2 .small');
       if (countEl) countEl.textContent = '（' + data.frame_count + ' / {{ max_frames }} 帧）';
-      // 帧增删或顺序变化时整页刷新，避免和用户正在做的调序操作打架
-      const ids = data.frames.map(f => String(f.id)).join(',');
-      const current = [...strip.querySelectorAll('input[name="order"]')].map(i => i.value).join(',');
-      if (ids !== current) location.reload();
+      // 帧增删、顺序变化或某帧被交件替换（sha256 变了）都整页刷新：
+      // 迟到的旧图缩略图与新内容哈希不同，不可能盖回新图
+      const sig = data.frames.map(f => f.id + ':' + f.sha256).join(',');
+      const current = [...strip.querySelectorAll('input[name="order"]')]
+        .map(i => i.closest('.frame-cell').dataset.id + ':' +
+          (i.closest('.frame-cell').dataset.sha || '')).join(',');
+      if (sig !== current) location.reload();
     } catch (_) { /* 轮询失败静默 */ }
   }, 3000);
 })();

@@ -22,7 +22,12 @@
   <ul class="frame-strip">
     {% for s in snapshots %}
     <li class="frame-cell">
-      <img src="{{ url_for('orders.snapshot_image', snapshot_id=s.id) }}" alt="{{ s.slot }}">
+      <a class="thumb-box" href="{{ url_for('orders.snapshot_image', snapshot_id=s.id) }}"
+         target="_blank" rel="noopener" title="点开查看留档原 PNG">
+        <img class="thumb" data-thumb="{{ url_for('thumbs.snapshot_thumb', snapshot_id=s.id) }}"
+             alt="{{ s.slot }} 缩略图">
+        <span class="thumb-fallback">预览不可用<br><small>点此打开原 PNG</small></span>
+      </a>
       <div class="frame-meta">
         <b>{{ {'prev':'前一帧','target':'目标帧（待替换）','next':'后一帧'}[s.slot] }}</b>
         <code class="hash" title="{{ s.sha256 }}">{{ s.sha256[:10] }}…</code>
@@ -46,7 +51,12 @@
   <div class="verdict">
     <h3>已交件图（留档复看）</h3>
     {% if order.new_content %}
-    <img class="new-image" src="{{ url_for('orders.new_image', order_id=order.id) }}" alt="交回新图">
+    <a class="thumb-box thumb-box-large" href="{{ url_for('orders.new_image', order_id=order.id) }}"
+       target="_blank" rel="noopener" title="点开查看交回原 PNG">
+      <img class="thumb" data-thumb="{{ url_for('thumbs.new_image_thumb', order_id=order.id) }}"
+           alt="交回新图缩略图">
+      <span class="thumb-fallback">预览不可用<br><small>点此打开原 PNG</small></span>
+    </a>
     <p><code class="hash" title="{{ order.new_sha256 }}">{{ order.new_sha256 }}</code></p>
     {% endif %}
     <p>本单已判定。重送任何 PNG 都只回报原结果，不会再次核对或替换。</p>

@@ -60,6 +60,7 @@ def order_json(order_id):
             "position": s["position"],
             "sha256": s["sha256"],
             "image_url": url_for("orders.snapshot_image", snapshot_id=s["id"]),
+            "thumb_url": url_for("thumbs.snapshot_thumb", snapshot_id=s["id"]),
         }
         for s in snapshots(db, order_id)
     ]
@@ -67,6 +68,11 @@ def order_json(order_id):
     data.pop("new_content", None)
     data["new_image_url"] = (
         url_for("orders.new_image", order_id=order_id) if order["new_content"] else None
+    )
+    data["new_thumb_url"] = (
+        url_for("thumbs.new_image_thumb", order_id=order_id)
+        if order["new_content"]
+        else None
     )
     if order["new_sha256"] is not None:
         data["new_sha256"] = order["new_sha256"]

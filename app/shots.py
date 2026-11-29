@@ -95,6 +95,7 @@ def shot_json(shot_id):
             "position": r["position"],
             "sha256": r["sha256"],
             "image_url": url_for("shots.frame_image", frame_id=r["id"]),
+            "thumb_url": url_for("thumbs.frame_thumb", frame_id=r["id"]),
         }
         for r in list_frames(db, shot_id)
     ]

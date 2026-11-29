@@ -5,6 +5,9 @@ from flask import Flask, render_template
 
 from .db import init_db
 from .db import close_db
+from .thumbnails import THUMBNAIL_CACHE_BYTES
+from .thumbnails import THUMBNAIL_MAX_EDGE
+from .thumbnails import ThumbnailService
 
 # 单张 PNG 上限 2 MiB；请求体留 1 MiB 给 multipart 封装开销
 MAX_IMAGE_BYTES = 2 * 1024 * 1024
@@ -22,6 +25,8 @@ def create_app(test_config=None):
         MAX_CONTENT_LENGTH=MAX_REQUEST_BYTES,
         MAX_IMAGE_BYTES=MAX_IMAGE_BYTES,
         MAX_FRAMES_PER_SHOT=MAX_FRAMES_PER_SHOT,
+        THUMBNAIL_MAX_EDGE=THUMBNAIL_MAX_EDGE,
+        THUMBNAIL_CACHE_BYTES=THUMBNAIL_CACHE_BYTES,
     )
     if test_config:
         app.config.update(test_config)
@@ -30,11 +35,18 @@ def create_app(test_config=None):
     init_db(app.config["DB_PATH"])
     app.teardown_appcontext(close_db)
 
+    # 缩略图服务：后台单线程 + 进程内 LRU（容量可在测试配置里覆盖）
+    app.extensions["thumbnail_service"] = ThumbnailService(
+        app, capacity=app.config["THUMBNAIL_CACHE_BYTES"]
+    )
+
     from .shots import bp as shots_bp
     from .orders import bp as orders_bp
+    from .thumbnails import bp as thumbs_bp
 
     app.register_blueprint(shots_bp)
     app.register_blueprint(orders_bp)
+    app.register_blueprint(thumbs_bp)
 
     @app.errorhandler(413)
     def request_too_large(_err):
